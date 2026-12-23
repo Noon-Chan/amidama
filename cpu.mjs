@@ -57,3 +57,20 @@ export function inlet(board,starts,color){
  });
  return choices.sort((a,b)=>b.v-a.v)[0].i;
 }
+
+// Normal reads the immediate board; easy sometimes chooses a less favorable legal move.
+// Hard deliberately retains the original strategy.
+export const levels=['easy','normal','hard'];
+export function chooseMove(s,repeat=new Map(),difficulty='normal',random=Math.random){
+ if(difficulty==='hard')return decide(s,repeat,random,3);
+ const legal=options(s);
+ if(difficulty==='easy'&&random()<.5)return legal[Math.floor(random()*legal.length)];
+ return decide(s,repeat,random,1);
+}
+export function chooseInlet(board,starts,color,difficulty='normal',random=Math.random){
+ if(difficulty==='easy'&&random()<.6){
+  const open=[0,1,2,3,4].filter(i=>!starts.includes(i));
+  return open[Math.floor(random()*open.length)];
+ }
+ return inlet(board,starts,color);
+}

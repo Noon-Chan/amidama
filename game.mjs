@@ -1,5 +1,5 @@
 import {seed,toggle,route,winner,rows,cols,rotateBoard,reverseOwners,mirrorColumn} from './logic.mjs?v6';
-import {decide,inlet,key} from './cpu.mjs?v6';
+import {chooseMove,chooseInlet,key,levels} from './cpu.mjs?v7';
 import {setAudio,oneShot,rolling,adjust,stop,stopAll} from './sound.mjs';
 const $=s=>document.querySelector(s), colors=['','#a12a41','#2c54a7'], names=['','赤','青'];
 const normalX=[70,175,279,383,487], normalY=[203,247,291,335,379,423];
@@ -7,7 +7,7 @@ let X,Y,top,bottom;
 const startNode=$('#holes'),rungNode=$('#rungs'),traces=$('#traces'),ballLayer=$('#balls'),status=$('#status'),badge=$('#badge'),boardEl=$('#board'),flipButton=$('#flip');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let first,starts,board,owns,turn,completed,busy,flipped,stock,run=0,muted=true;
-let flipEffect, cpuTimer, mode='local', human=1, recent=new Map();
+let flipEffect, cpuTimer, mode='local', human=1, difficulty='normal', recent=new Map();
 X=normalX;Y=normalY;top=156;bottom=538;
 const pos=(el,x,y)=>{el.style.left=x/5.6+'%';el.style.top=y/6.5+'%';return el};
 const make=(tag,cl,parent)=>{const e=document.createElement(tag);e.className=cl;parent.append(e);return e};
@@ -37,8 +37,8 @@ function queueCPU(){
  const ticket=run;
  cpuTimer=setTimeout(()=>{
   if(ticket!==run||!cpuAct())return;
-  if(selected()<2){pick(inlet(board,starts,choosing()),true);return}
-  const m=decide(position(),recent);
+  if(selected()<2){pick(chooseInlet(board,starts,choosing(),difficulty),true);return}
+  const m=chooseMove(position(),recent,difficulty);
   if(m?.flip)flip(true);else if(m)move(m.r,m.c,true);
  },selected()<2?390:520);
 }
@@ -228,12 +228,14 @@ $('#sound').onclick=e=>{
 };
 flipButton.onclick=()=>flip();
 const preferencesKey='amidama.preferences.v1';
-try{const p=JSON.parse(localStorage.getItem(preferencesKey)||'null');if(p){mode=p.mode==='cpu'?'cpu':'local';human=p.human===2?2:1}}catch{}
+try{const p=JSON.parse(localStorage.getItem(preferencesKey)||'null');if(p){mode=p.mode==='cpu'?'cpu':'local';human=p.human===2?2:1;difficulty=levels.includes(p.difficulty)?p.difficulty:'normal'}}catch{}
 function syncMode(){
- try{localStorage.setItem(preferencesKey,JSON.stringify({mode,human}))}catch{}
+ try{localStorage.setItem(preferencesKey,JSON.stringify({mode,human,difficulty}))}catch{}
  $('#mode-local').setAttribute('aria-pressed',mode==='local');
  $('#mode-cpu').setAttribute('aria-pressed',mode==='cpu');
  $('#human-color').hidden=mode!=='cpu';
+ $('#cpu-level').hidden=mode!=='cpu';
+ for(const level of levels)$('#cpu-'+level).setAttribute('aria-pressed',level===difficulty);
  $('#human-red').setAttribute('aria-pressed',human===1);
  $('#human-blue').setAttribute('aria-pressed',human===2);
 }
@@ -241,6 +243,7 @@ $('#mode-local').onclick=()=>{mode='local';syncMode()};
 $('#mode-cpu').onclick=()=>{mode='cpu';syncMode()};
 $('#human-red').onclick=()=>{human=1;syncMode()};
 $('#human-blue').onclick=()=>{human=2;syncMode()};
+for(const level of levels)$('#cpu-'+level).onclick=()=>{difficulty=level;syncMode()};
 $('#first-red').onclick=()=>setFirst(1);
 $('#first-blue').onclick=()=>setFirst(2);
 $('#next').onclick=()=>{if(completed&&!busy)reset(3-first)};

@@ -72,3 +72,8 @@ main::before{content:"";position:absolute;inset:-9px;pointer-events:none;border:
 #flip svg,#next svg{width:26px;height:26px}
 #flip[data-used] svg{opacity:.55}
 #badge svg{width:62%;height:62%;stroke-width:1.55;color:#fff1ce}
+
+.cpu-level{gap:4px}
+.starter .cpu-level button{font:inherit;font-size:1rem;width:44px;height:44px;border-radius:3px}
+.starter .cpu-level button[aria-pressed="true"]{border-color:#e3d2a9;background:#dcca9b28}
+@media(max-height:730px){main:has(#cpu-level:not([hidden])){width:min(100%,445px,max(274px,calc((100svh - 285px)*.86)))}}
